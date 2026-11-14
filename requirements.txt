@@ -1,0 +1,13 @@
+# Django 民生服务 Web 平台 - 依赖清单
+# Python 3.11 / Django 4.2 LTS
+# 安装：pip install -r requirements.txt
+
+Django>=4.2,<5.0
+python-decouple>=3.8        # SECRET_KEY 等敏感配置分离
+dj-database-url>=2.1        # 数据库 URL 解析（生产 PostgreSQL）
+whitenoise>=6.5             # 生产环境静态文件服务
+gunicorn>=21.2              # 生产 WSGI 服务器
+psycopg2-binary>=2.9        # PostgreSQL 驱动
+Pillow>=10.0                # 图片校验与处理（报修现场照片上传）
+openpyxl>=3.1               # 报修数据导出 Excel（拓展功能）
+

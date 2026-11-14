@@ -1,0 +1,37 @@
+# Python 字节码与缓存
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# 环境变量与密钥（禁止入库）
+.env
+.env.local
+.env.production
+
+# Django 运行产物
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.swp
+.zcode/
+
+# 操作系统
+Thumbs.db
+.DS_Store
+
+# 日志
+*.log
