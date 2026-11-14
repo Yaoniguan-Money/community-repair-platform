@@ -1,0 +1,64 @@
+"""报修模块表单：工单提交/修改、状态派单与留言。"""
+from django import forms
+
+from .models import RepairRequest, RepairComment
+
+
+class RepairForm(forms.ModelForm):
+    """报修工单表单：新建与编辑共用。"""
+
+    class Meta:
+        model = RepairRequest
+        fields = ('title', 'category', 'location', 'description', 'image')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['image'].widget.attrs.update({'accept': 'image/jpeg,image/png'})
+        for name, field in self.fields.items():
+            widget = field.widget
+            css_class = 'form-select' if isinstance(
+                widget, forms.Select) else 'form-control'
+            widget.attrs.setdefault('class', css_class)
+
+    def clean_image(self):
+        """限制上传图片大小，防止超大文件拖垮存储与带宽。"""
+        image = self.cleaned_data.get('image')
+        if image and image.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('图片不能超过 5MB，请压缩后重新上传。')
+        return image
+
+
+class RepairStatusForm(forms.Form):
+    """管理员派单表单：调整状态、紧急程度并指定处理人。"""
+
+    status = forms.ChoiceField(
+        label='工单状态', choices=RepairRequest.Status.choices,
+        widget=forms.Select(attrs={'class': 'form-select'}))
+    priority = forms.ChoiceField(
+        label='紧急程度', choices=RepairRequest.Priority.choices,
+        widget=forms.Select(attrs={'class': 'form-select'}))
+    handler = forms.ModelChoiceField(
+        label='处理人', queryset=None, required=False,
+        widget=forms.Select(attrs={'class': 'form-select'}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # 处理人只从管理员（含超级用户）中挑选
+        from accounts.models import User
+        self.fields['handler'].queryset = User.objects.filter(
+            role=User.Role.ADMIN) | User.objects.filter(is_superuser=True)
+
+
+class RepairCommentForm(forms.ModelForm):
+    """工单留言表单。"""
+
+    class Meta:
+        model = RepairComment
+        fields = ('content',)
+        labels = {'content': '进展留言'}
+        widgets = {
+            'content': forms.Textarea(attrs={
+                'class': 'form-control', 'rows': 2,
+                'placeholder': '补充说明问题细节或处理进展…',
+            }),
+        }
