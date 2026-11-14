@@ -1,0 +1,112 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}社区报修服务平台{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="icon" href="data:,">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<!-- ─────────── 顶部导航 ─────────── -->
+<nav class="navbar navbar-expand-lg navbar-dark app-navbar shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{% url 'repairs:home' %}">
+      <span class="brand-badge">🏘</span> 社区帮·报修平台
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+            data-bs-target="#mainNav" aria-controls="mainNav"
+            aria-expanded="false" aria-label="切换导航">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+             href="{% url 'repairs:home' %}">首页</a>
+        </li>
+        {% if user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}"
+               href="{% url 'repairs:list' %}">报修大厅</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'create' %}active{% endif %}"
+               href="{% url 'repairs:create' %}">提交报修</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+               href="{% url 'repairs:dashboard' %}">数据看板</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link"
+               href="{% url 'repairs:export' %}">导出 Excel</a>
+          </li>
+        {% endif %}
+      </ul>
+      <ul class="navbar-nav">
+        {% if user.is_authenticated %}
+          {% if user.is_manager %}
+            <li class="nav-item"><a class="nav-link" href="/admin/" target="_blank">后台管理</a></li>
+          {% endif %}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button"
+               data-bs-toggle="dropdown" aria-expanded="false">
+              👤 {{ user.username }}
+              {% if user.is_manager %}<span class="badge text-bg-warning ms-1">管理员</span>
+              {% else %}<span class="badge text-bg-light ms-1">用户</span>{% endif %}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">个人中心</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item">退出登录</button>
+                </form>
+              </li>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}">登录</a></li>
+          <li class="nav-item ms-lg-2">
+            <a class="btn btn-warning btn-sm px-3 fw-bold" href="{% url 'accounts:register' %}">注册</a>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ─────────── 全局消息提示 ─────────── -->
+<div class="container mt-3">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show"
+           role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"
+                aria-label="关闭"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<!-- ─────────── 页面主体 ─────────── -->
+<main class="flex-grow-1 py-4">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ─────────── 页脚 ─────────── -->
+<footer class="app-footer text-center py-3 mt-auto">
+  <small>社区帮·报修服务平台 —— Django 民生服务课程设计 |
+    <span class="text-muted">用户隐私优先 · 数据安全开发</span></small>
+</footer>
+
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}数据看板 · 社区报修服务平台{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">📊 数据看板</h4>
+    <a href="{% url 'repairs:export' %}" class="btn btn-success">⬇ 导出 Excel</a>
+  </div>
+
+  <!-- 汇总指标 -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-4">
+      <div class="card stat-card">
+        <div class="card-body">
+          <div class="text-muted small">
+            {% if is_manager %}全部工单{% else %}我的报修{% endif %}
+          </div>
+          <div class="stat-number text-primary">{{ total }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-4">
+      <div class="card stat-card">
+        <div class="card-body">
+          <div class="text-muted small">已解决工单</div>
+          <div class="stat-number text-success">{{ resolved }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-4">
+      <div class="card stat-card">
+        <div class="card-body">
+          <div class="text-muted small">解决率</div>
+          <div class="stat-number text-warning">{{ resolve_rate }}%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图表区域 -->
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card detail-card p-4 h-100">
+        <h6 class="fw-bold mb-3">工单状态分布</h6>
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card detail-card p-4 h-100">
+        <h6 class="fw-bold mb-3">报修类别分布</h6>
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-3">
+      <div class="card detail-card p-4 h-100">
+        <h6 class="fw-bold mb-3">近 7 天新增</h6>
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script>
+  // 图表数据由后端聚合，JSON 注入前端
+  const charts = {{ charts_json|safe }};
+  const palette = ['#1d6feb', '#f59e0b', '#22c55e', '#6b7280',
+                   '#8b5cf6', '#ec4899', '#14b8a6'];
+
+  new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: charts.status.labels,
+      datasets: [{data: charts.status.data, backgroundColor: palette,
+                  borderWidth: 2}]
+    },
+    options: {plugins: {legend: {position: 'bottom'}}}
+  });
+
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'bar',
+    data: {
+      labels: charts.category.labels,
+      datasets: [{label: '工单数', data: charts.category.data,
+                  backgroundColor: palette[0], borderRadius: 6}]
+    },
+    options: {plugins: {legend: {display: false}}}
+  });
+
+  new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: charts.trend.labels.map(d => d.slice(5)),
+      datasets: [{label: '新增工单', data: charts.trend.data,
+                  borderColor: palette[1], backgroundColor: 'rgba(245,158,11,.15)',
+                  fill: true, tension: 0.35}]
+    },
+    options: {plugins: {legend: {display: false}}}
+  });
+</script>
+{% endblock %}

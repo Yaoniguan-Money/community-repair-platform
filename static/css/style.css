@@ -1,0 +1,95 @@
+/* ====== 社区报修平台自定义样式（覆盖 Bootstrap 默认观感） ====== */
+
+:root {
+  --app-primary: #1d6feb;
+  --app-primary-dark: #155ecf;
+  --app-bg: #f4f7fb;
+}
+
+body {
+  background-color: var(--app-bg);
+}
+
+/* 顶部导航 */
+.app-navbar {
+  background: linear-gradient(135deg, #1d6feb 0%, #1249a8 100%);
+}
+
+.brand-badge {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  padding: 2px 7px;
+  margin-right: 4px;
+}
+
+/* 页脚 */
+.app-footer {
+  background-color: #eef2f8;
+  border-top: 1px solid #dde5f0;
+}
+
+/* 首页横幅 */
+.hero {
+  background: linear-gradient(135deg, #1d6feb 0%, #38b6d8 100%);
+  color: #fff;
+  border-radius: 1rem;
+  padding: 3rem 2rem;
+}
+
+.hero .lead {
+  opacity: 0.92;
+}
+
+/* 统计卡片 */
+.stat-card {
+  border: none;
+  border-radius: 0.9rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(29, 111, 235, 0.12);
+}
+
+.stat-number {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+/* 工单卡片与状态徽标 */
+.repair-card {
+  border: none;
+  border-radius: 0.9rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.repair-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(15, 40, 80, 0.10);
+}
+
+.badge-status-pending   { background-color: #f59e0b; }
+.badge-status-processing{ background-color: #3b82f6; }
+.badge-status-resolved  { background-color: #22c55e; }
+.badge-status-closed    { background-color: #6b7280; }
+
+/* 表单与详情 */
+.form-card, .detail-card {
+  border: none;
+  border-radius: 1rem;
+  box-shadow: 0 4px 16px rgba(15, 40, 80, 0.08);
+}
+
+.detail-image img {
+  max-width: 100%;
+  border-radius: 0.6rem;
+}
+
+/* 时间线留言区 */
+.comment-item {
+  border-left: 3px solid var(--app-primary);
+  padding-left: 12px;
+  margin-bottom: 14px;
+}

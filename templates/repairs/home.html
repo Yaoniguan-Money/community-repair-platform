@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}首页 · 社区报修服务平台{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- 横幅：平台定位与入口 -->
+  <div class="hero mb-4">
+    <h1 class="fw-bold">社区居民报修服务平台</h1>
+    <p class="lead mb-4">线上提交报修 · 管理员快速派单 · 处理进展全程可查</p>
+    {% if user.is_authenticated %}
+      <a href="{% url 'repairs:create' %}" class="btn btn-warning fw-bold px-4">立即报修</a>
+      <a href="{% url 'repairs:list' %}" class="btn btn-outline-light px-4 ms-2">查看工单</a>
+    {% else %}
+      <a href="{% url 'accounts:register' %}" class="btn btn-warning fw-bold px-4">注册账号</a>
+      <a href="{% url 'accounts:login' %}" class="btn btn-outline-light px-4 ms-2">登录</a>
+    {% endif %}
+  </div>
+
+  <!-- 平台概况统计 -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card h-100">
+        <div class="card-body">
+          <div class="text-muted small">累计报修</div>
+          <div class="stat-number text-primary">{{ total }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card h-100">
+        <div class="card-body">
+          <div class="text-muted small">待处理</div>
+          <div class="stat-number text-warning">{{ pending }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card h-100">
+        <div class="card-body">
+          <div class="text-muted small">处理中</div>
+          <div class="stat-number" style="color:#3b82f6;">{{ processing }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card h-100">
+        <div class="card-body">
+          <div class="text-muted small">解决率</div>
+          <div class="stat-number text-success">{{ resolve_rate }}%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 最新报修动态 -->
+  <h5 class="fw-bold mb-3">📰 最新报修动态</h5>
+  {% if latest_repairs %}
+    <div class="row g-3">
+      {% for repair in latest_repairs %}
+        <div class="col-md-6 col-lg-4">
+          <div class="card repair-card h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge text-bg-light border">{{ repair.get_category_display }}</span>
+                <span class="badge badge-status-{{ repair.status }}">
+                  {{ repair.get_status_display }}
+                </span>
+              </div>
+              <h6 class="card-title mb-1">
+                {% if user.is_authenticated %}
+                  <a href="{% url 'repairs:detail' repair.pk %}"
+                     class="text-decoration-none">{{ repair.title|truncatechars:18 }}</a>
+                {% else %}
+                  {{ repair.title|truncatechars:18 }}
+                {% endif %}
+              </h6>
+              <p class="text-muted small mb-2">📍 {{ repair.location }}</p>
+              <p class="text-muted small mb-0">
+                {{ repair.reporter.username }} · {{ repair.created_at|date:'m-d H:i' }}
+              </p>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted">暂无报修记录，登录后即可提交第一条报修。</p>
+  {% endif %}
+</div>
+{% endblock %}
