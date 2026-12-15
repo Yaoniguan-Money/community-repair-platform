@@ -92,7 +92,7 @@ python manage.py runserver
 
 ### 5. 运行测试（可选）
 ```bash
-python manage.py test        # 13 个单元测试，覆盖认证、CRUD、权限边界与拓展功能
+python manage.py test        # 16 个单元测试，覆盖认证、CRUD、权限边界、图片生命周期与拓展功能
 ```
 
 ## 五、云端部署
@@ -103,13 +103,15 @@ heroku login
 heroku create your-app-name
 heroku config:set SECRET_KEY=你的随机密钥
 heroku config:set DJANGO_SETTINGS_MODULE=config.production
+heroku config:set ALLOWED_HOSTS=.herokuapp.com
 heroku addons:create heroku-postgresql:essential-0
 git push heroku main
 heroku run python manage.py migrate
-heroku run python manage.py createsuperuser
+heroku run python manage.py seed_demo
 heroku open
 ```
-首次部署如遇 `heroku-postgresql` 插件不可用，可改用 Render（方案 B）。
+> Heroku 已取消免费额度：Eco dyno + Essential-0 Postgres 约 $10/月；若课程允许替代方案，可优先使用 Render 免费版。
+> `seed_demo` 会创建演示账号并重置演示工单；如需自己的管理员账号，再执行 `heroku run python manage.py createsuperuser`。
 
 ### 方案 B：Render（免费备选）
 1. 将本项目推送到 GitHub 仓库；
@@ -117,6 +119,25 @@ heroku open
 3. 构建命令：`pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
 4. 启动命令：`gunicorn config.wsgi --chdir .`
 5. 环境变量：`SECRET_KEY`、`DJANGO_SETTINGS_MODULE=config.production`、`DATABASE_URL`（Render PostgreSQL 自动注入）、`ALLOWED_HOSTS=你的域名`。
+6. 首次部署完成后，在 Render Shell 执行 `python manage.py seed_demo` 生成演示账号。
+> Render 免费 Web Service 闲置 15 分钟休眠；免费 PostgreSQL 30 天到期，长期演示需升级数据库或改用 Neon 等外部免费库。
+
+### 方案 C：Cloudflare Tunnel（临时公网演示）
+适合答辩或临时验收，不需要改动 Django 的运行方式：
+```bash
+# 终端 1：保持本地服务运行
+python manage.py runserver 127.0.0.1:8000
+
+# 终端 2：启动 Cloudflare 快速隧道
+cloudflared tunnel --url http://127.0.0.1:8000
+```
+`.env` 中补充：
+```ini
+ALLOWED_HOSTS=127.0.0.1,localhost,.trycloudflare.com
+CSRF_TRUSTED_ORIGINS=https://*.trycloudflare.com
+```
+把 cloudflared 输出的 `https://xxx.trycloudflare.com` 作为访问链接。
+> 快速隧道地址随进程变化，且只有本机服务和 cloudflared 持续运行时才能访问；长期稳定链接需要 Cloudflare 账号 + 命名隧道 + 自有域名。
 
 ## 六、目录结构
 
@@ -146,7 +167,8 @@ heroku open
 │   ├── 用户隐私与安全风险评估报告.md
 │   ├── 合规开发说明.md
 │   ├── 项目复盘总结.md
-│   └── screenshots/           # 成果演示截图
+│   ├── screenshots/           # 成果演示截图
+│   └── demo/                  # 演示视频、字幕与导出样例
 ├── .env.example               # 环境变量示例（真实 .env 不入库）
 ├── requirements.txt           # 依赖清单
 ├── Procfile                   # Heroku 启动命令
@@ -164,6 +186,12 @@ heroku open
 
 ## 八、成果演示
 
+### 演示视频
+- `docs/demo/社区帮-演示视频.mp4`：约 1 分 41 秒，已叠加讲解字幕，并预留静音音轨便于后期配音；
+- `docs/demo/社区帮-演示字幕.srt`：字幕时间轴与文字稿，可直接导入剪辑软件替换或配音；
+- `docs/demo/演示导出数据.xlsx`：视频中“导出 Excel”操作生成的数据样例。
+
+### 功能截图
 `docs/screenshots/` 目录收录 10 张功能演示截图：首页、注册、登录、提交报修（含照片上传）、
 工单详情、报修大厅、数据看板、个人中心、管理员派单、管理员全量图表。
 
