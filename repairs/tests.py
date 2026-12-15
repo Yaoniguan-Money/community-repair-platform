@@ -1,10 +1,22 @@
 """报修模块测试：CRUD、权限边界、留言、看板与导出。"""
-from django.test import TestCase
+import base64
+import shutil
+import tempfile
+import uuid
+from pathlib import Path
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
 
 from .models import RepairRequest
+
+# 1x1 PNG，用于验证上传文件命名与清理逻辑
+PNG_BYTES = base64.b64decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
+    '+A8AAQUBAScY42YAAAAASUVORK5CYII=')
 
 
 def create_user(username, role=User.Role.USER):
@@ -108,6 +120,55 @@ class RepairFlowTests(TestCase):
         repair.status = RepairRequest.Status.RESOLVED
         repair.save()
         self.assertIsNotNone(repair.resolved_at)
+
+
+class RepairImageLifecycleTests(TestCase):
+    """现场照片：UUID 文件名、删除工单与替换图片时清理旧文件。"""
+
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.media_override = override_settings(MEDIA_ROOT=self.tmpdir)
+        self.media_override.enable()
+        self.addCleanup(self.media_override.disable)
+        self.addCleanup(shutil.rmtree, self.tmpdir, ignore_errors=True)
+        self.user = create_user('image_owner')
+
+    def _create_with_image(self, name='original.png'):
+        return RepairRequest.objects.create(
+            title='现场照片测试',
+            category=RepairRequest.Category.FACILITY,
+            location='1 栋 101',
+            description='测试图片生命周期。',
+            reporter=self.user,
+            image=SimpleUploadedFile(name, PNG_BYTES,
+                                     content_type='image/png'),
+        )
+
+    def test_image_saved_with_uuid_filename(self):
+        """上传照片使用 UUID 文件名，不保留原始文件名。"""
+        repair = self._create_with_image()
+        filename = Path(repair.image.name).name
+        stem, suffix = filename.rsplit('.', 1)
+        self.assertEqual(suffix, 'png')
+        uuid.UUID(hex=stem)  # 非 32 位十六进制会抛 ValueError
+        self.assertTrue(Path(repair.image.path).exists())
+
+    def test_image_deleted_when_repair_deleted(self):
+        """删除工单时同步删除照片文件。"""
+        repair = self._create_with_image()
+        path = Path(repair.image.path)
+        repair.delete()
+        self.assertFalse(path.exists())
+
+    def test_replaced_image_deleted(self):
+        """修改工单并替换照片时删除旧文件。"""
+        repair = self._create_with_image('first.png')
+        old_path = Path(repair.image.path)
+        repair.image = SimpleUploadedFile(
+            'second.png', PNG_BYTES, content_type='image/png')
+        repair.save()
+        self.assertFalse(old_path.exists())
+        self.assertTrue(Path(repair.image.path).exists())
 
 
 class DashboardExportTests(TestCase):

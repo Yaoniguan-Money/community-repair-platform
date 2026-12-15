@@ -1,7 +1,16 @@
 """核心业务数据模型：社区报修工单与处理进展。"""
+import uuid
+from pathlib import Path
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+
+def repair_image_path(instance, filename):
+    """按年月归档，并使用 UUID 文件名，避免暴露用户原始文件名。"""
+    suffix = Path(filename).suffix.lower() or '.jpg'
+    return f'repairs/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{suffix}'
 
 
 class RepairRequest(models.Model):
@@ -41,7 +50,7 @@ class RepairRequest(models.Model):
                                 help_text='例如：3 栋 2 单元 501')
     description = models.TextField('问题描述', max_length=2000)
     image = models.ImageField(
-        '现场照片', upload_to='repairs/%Y/%m/', blank=True, null=True,
+        '现场照片', upload_to=repair_image_path, blank=True, null=True,
         help_text='选填，支持 jpg/png，不超过 5MB',
     )
     status = models.CharField(
