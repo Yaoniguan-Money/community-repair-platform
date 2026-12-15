@@ -1,7 +1,6 @@
 {
   "name": "社区帮·社区报修服务平台",
   "description": "Django 民生服务课程设计：社区报修派单管理平台",
-  "repository": "https://github.com/your-name/community-repair-platform",
   "logo": "",
   "keywords": ["django", "python", "community", "repair"],
   "env": {
@@ -15,18 +14,18 @@
     },
     "ALLOWED_HOSTS": {
       "description": "允许访问的域名，逗号分隔（不含协议）",
-      "required": false
+      "value": ".herokuapp.com"
     }
   },
   "formation": {
     "web": {
       "quantity": 1,
-      "size": "basic"
+      "size": "eco"
     }
   },
   "addons": [
     {
-      "plan": "heroku-postgresql",
+      "plan": "heroku-postgresql:essential-0",
       "options": {}
     }
   ],
