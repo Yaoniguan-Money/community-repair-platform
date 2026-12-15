@@ -3,83 +3,107 @@
 
 {% block content %}
 <div class="container">
+
+  <div class="page-head">
+    <h1 class="page-title">个人中心</h1>
+  </div>
+
   <div class="row g-4">
 
-    <!-- ─────────── 个人资料 ─────────── -->
-    <div class="col-lg-5">
-      <div class="card form-card p-4 mb-4">
-        <h5 class="fw-bold mb-3">👤 个人资料</h5>
-        <div class="mb-3 small text-muted">
-          用户名：<span class="fw-semibold text-secondary">{{ user.username }}</span>
-          {% if user.is_manager %}
-            <span class="badge text-bg-warning ms-1">管理员</span>
-          {% else %}
-            <span class="badge text-bg-secondary ms-1">普通用户</span>
-          {% endif %}
-        </div>
-        <form method="post">
-          {% csrf_token %}
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">联系电话</label>
-            {{ form.phone }}
+    <!-- ─────────── 个人资料与统计 ─────────── -->
+    <div class="col-12 col-lg-5">
+      <section class="panel mb-4">
+        <div class="panel-body">
+          <div class="identity">
+            <div class="avatar">{{ user.username|first|upper }}</div>
+            <div>
+              <div class="identity-name">{{ user.username }}</div>
+              <div class="identity-meta">
+                {% if user.is_manager %}
+                  <span class="badge text-bg-warning">管理员</span>
+                {% else %}
+                  <span class="badge text-bg-light border">普通用户</span>
+                {% endif %}
+              </div>
+            </div>
           </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">邮箱</label>
-            {{ form.email }}
-          </div>
-          <button type="submit" class="btn btn-primary btn-sm">保存资料</button>
-        </form>
-      </div>
 
-      <!-- 我的报修统计 -->
-      <div class="card form-card p-4">
-        <h5 class="fw-bold mb-3">📈 我的报修统计</h5>
-        <div class="row text-center g-2">
-          <div class="col-3">
-            <div class="stat-number text-primary fs-4">{{ stats.total }}</div>
-            <div class="small text-muted">全部</div>
-          </div>
-          <div class="col-3">
-            <div class="stat-number text-warning fs-4">{{ stats.pending }}</div>
-            <div class="small text-muted">待处理</div>
-          </div>
-          <div class="col-3">
-            <div class="stat-number fs-4" style="color:#3b82f6;">{{ stats.processing }}</div>
-            <div class="small text-muted">处理中</div>
-          </div>
-          <div class="col-3">
-            <div class="stat-number text-success fs-4">{{ stats.resolved }}</div>
-            <div class="small text-muted">已解决</div>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="field">
+              <label class="form-label" for="{{ form.phone.id_for_label }}">联系电话</label>
+              {{ form.phone }}
+              {% for error in form.phone.errors %}
+                <div class="field-error">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <div class="field">
+              <label class="form-label" for="{{ form.email.id_for_label }}">邮箱</label>
+              {{ form.email }}
+              {% for error in form.email.errors %}
+                <div class="field-error">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary">保存资料</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">我的报修统计</h2>
+        </div>
+        <div class="panel-body">
+          <div class="metric-strip">
+            <div class="metric">
+              <div class="metric-value stat-value--primary">{{ stats.total }}</div>
+              <div class="metric-label">全部</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value stat-value--warning">{{ stats.pending }}</div>
+              <div class="metric-label">待处理</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value stat-value--info">{{ stats.processing }}</div>
+              <div class="metric-label">处理中</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value stat-value--success">{{ stats.resolved }}</div>
+              <div class="metric-label">已解决</div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
     <!-- ─────────── 最近报修 ─────────── -->
-    <div class="col-lg-7">
-      <div class="card form-card p-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0">🕘 我最近的报修</h5>
-          <a href="{% url 'repairs:list' %}?mine=1" class="small">查看全部 →</a>
+    <div class="col-12 col-lg-7">
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">我最近的报修</h2>
+          <a href="{% url 'repairs:list' %}?mine=1" class="section-link">查看全部</a>
         </div>
-        {% for repair in recent_repairs %}
-          <a href="{% url 'repairs:detail' repair.pk %}"
-             class="d-flex justify-content-between align-items-center border-bottom py-2
-                    text-decoration-none text-reset">
-            <div>
-              <div class="fw-semibold">{{ repair.title|truncatechars:20 }}</div>
-              <div class="small text-muted">
-                {{ repair.get_category_display }} · {{ repair.created_at|date:'m-d H:i' }}
-              </div>
-            </div>
-            <span class="badge badge-status-{{ repair.status }}">{{ repair.get_status_display }}</span>
-          </a>
-        {% empty %}
-          <p class="text-muted small">还没有报修记录，
-            <a href="{% url 'repairs:create' %}">去提交第一条报修 →</a>
-          </p>
-        {% endfor %}
-      </div>
+        <div class="panel-body panel-body--list">
+          <div class="list">
+            {% for repair in recent_repairs %}
+              <a href="{% url 'repairs:detail' repair.pk %}" class="list-row">
+                <div class="list-row__main">
+                  <div class="list-row__title">{{ repair.title|truncatechars:20 }}</div>
+                  <div class="list-row__meta">
+                    <span>{{ repair.get_category_display }}</span>
+                    <span>{{ repair.created_at|date:'Y-m-d H:i' }}</span>
+                  </div>
+                </div>
+                <span class="list-row__side badge badge-status-{{ repair.status }}">
+                  {{ repair.get_status_display }}
+                </span>
+              </a>
+            {% empty %}
+              <div class="empty-state">还没有报修记录</div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </div>

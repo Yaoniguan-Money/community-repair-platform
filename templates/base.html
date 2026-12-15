@@ -9,13 +9,14 @@
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
   <link rel="icon" href="data:,">
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body>
 
 <!-- ─────────── 顶部导航 ─────────── -->
-<nav class="navbar navbar-expand-lg navbar-dark app-navbar shadow-sm">
+<nav class="navbar navbar-expand-lg navbar-dark app-navbar">
   <div class="container">
-    <a class="navbar-brand fw-bold" href="{% url 'repairs:home' %}">
-      <span class="brand-badge">🏘</span> 社区帮·报修平台
+    <a class="navbar-brand" href="{% url 'repairs:home' %}">
+      <span class="brand-mark">社</span>
+      <span>社区帮 · 报修平台</span>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
             data-bs-target="#mainNav" aria-controls="mainNav"
@@ -42,8 +43,7 @@
                href="{% url 'repairs:dashboard' %}">数据看板</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link"
-               href="{% url 'repairs:export' %}">导出 Excel</a>
+            <a class="nav-link" href="{% url 'repairs:export' %}">导出 Excel</a>
           </li>
         {% endif %}
       </ul>
@@ -55,9 +55,12 @@
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle" href="#" role="button"
                data-bs-toggle="dropdown" aria-expanded="false">
-              👤 {{ user.username }}
-              {% if user.is_manager %}<span class="badge text-bg-warning ms-1">管理员</span>
-              {% else %}<span class="badge text-bg-light ms-1">用户</span>{% endif %}
+              {{ user.username }}
+              {% if user.is_manager %}
+                <span class="badge text-bg-warning ms-1">管理员</span>
+              {% else %}
+                <span class="badge text-bg-light ms-1">用户</span>
+              {% endif %}
             </a>
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">个人中心</a></li>
@@ -82,8 +85,8 @@
 </nav>
 
 <!-- ─────────── 全局消息提示 ─────────── -->
-<div class="container mt-3">
-  {% if messages %}
+{% if messages %}
+  <div class="container app-messages">
     {% for message in messages %}
       <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show"
            role="alert">
@@ -92,21 +95,31 @@
                 aria-label="关闭"></button>
       </div>
     {% endfor %}
-  {% endif %}
-</div>
+  </div>
+{% endif %}
 
 <!-- ─────────── 页面主体 ─────────── -->
-<main class="flex-grow-1 py-4">
+<main class="app-main">
   {% block content %}{% endblock %}
 </main>
 
 <!-- ─────────── 页脚 ─────────── -->
-<footer class="app-footer text-center py-3 mt-auto">
-  <small>社区帮·报修服务平台 —— Django 民生服务课程设计 |
-    <span class="text-muted">用户隐私优先 · 数据安全开发</span></small>
+<footer class="app-footer mt-auto">
+  <div class="container text-center">
+    社区帮 · 报修服务平台&nbsp;&nbsp;|&nbsp;&nbsp;Django 课程设计
+  </div>
 </footer>
 
 <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+{% if messages %}
+<script>
+  // 提交表单后浏览器可能恢复原滚动位置，带提示信息时统一回到页面顶部
+  if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+  }
+  window.scrollTo(0, 0);
+</script>
+{% endif %}
 {% block extra_js %}{% endblock %}
 </body>
 </html>

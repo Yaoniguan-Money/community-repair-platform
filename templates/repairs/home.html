@@ -4,88 +4,117 @@
 {% block content %}
 <div class="container">
 
-  <!-- 横幅：平台定位与入口 -->
-  <div class="hero mb-4">
-    <h1 class="fw-bold">社区居民报修服务平台</h1>
-    <p class="lead mb-4">线上提交报修 · 管理员快速派单 · 处理进展全程可查</p>
-    {% if user.is_authenticated %}
-      <a href="{% url 'repairs:create' %}" class="btn btn-warning fw-bold px-4">立即报修</a>
-      <a href="{% url 'repairs:list' %}" class="btn btn-outline-light px-4 ms-2">查看工单</a>
-    {% else %}
-      <a href="{% url 'accounts:register' %}" class="btn btn-warning fw-bold px-4">注册账号</a>
-      <a href="{% url 'accounts:login' %}" class="btn btn-outline-light px-4 ms-2">登录</a>
-    {% endif %}
-  </div>
+  <!-- 首屏入口 -->
+  <section class="hero mb-4">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <h1>社区问题，在线报修</h1>
+        <p>提交工单、查看进度、联系维修，一条流程全部完成。</p>
+      </div>
+      <div class="col-lg-4">
+        <div class="hero-actions justify-content-lg-end">
+          {% if user.is_authenticated %}
+            <a href="{% url 'repairs:create' %}" class="btn btn-light px-4">立即报修</a>
+            <a href="{% url 'repairs:list' %}" class="btn btn-outline-light px-4">查看工单</a>
+          {% else %}
+            <a href="{% url 'accounts:register' %}" class="btn btn-light px-4">注册账号</a>
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline-light px-4">登录</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <!-- 平台概况统计 -->
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-      <div class="card stat-card h-100">
-        <div class="card-body">
-          <div class="text-muted small">累计报修</div>
-          <div class="stat-number text-primary">{{ total }}</div>
+  {% if not user.is_authenticated %}
+    <!-- 演示账号：未登录时直接显示，登录页支持一键登录 -->
+    <section class="demo-panel demo-panel--home mb-4">
+      <div class="demo-panel__head">
+        <h2 class="demo-title">演示账号</h2>
+        <a href="{% url 'accounts:login' %}" class="section-link">前往登录</a>
+      </div>
+      <div class="demo-accounts">
+        <div class="demo-row">
+          <span class="demo-role">管理员</span>
+          <code>admin</code>
+          <code>Admin@2026</code>
+        </div>
+        <div class="demo-row">
+          <span class="demo-role">普通用户</span>
+          <code>zhangsan</code>
+          <code>User@2026</code>
         </div>
       </div>
+    </section>
+  {% endif %}
+
+  <!-- 平台概况 -->
+  <div class="stat-grid stat-grid--4">
+    <div class="stat-card">
+      <div class="stat-label">累计报修</div>
+      <div class="stat-value stat-value--primary">{{ total }}</div>
     </div>
-    <div class="col-6 col-lg-3">
-      <div class="card stat-card h-100">
-        <div class="card-body">
-          <div class="text-muted small">待处理</div>
-          <div class="stat-number text-warning">{{ pending }}</div>
-        </div>
-      </div>
+    <div class="stat-card">
+      <div class="stat-label">待处理</div>
+      <div class="stat-value stat-value--warning">{{ pending }}</div>
     </div>
-    <div class="col-6 col-lg-3">
-      <div class="card stat-card h-100">
-        <div class="card-body">
-          <div class="text-muted small">处理中</div>
-          <div class="stat-number" style="color:#3b82f6;">{{ processing }}</div>
-        </div>
-      </div>
+    <div class="stat-card">
+      <div class="stat-label">处理中</div>
+      <div class="stat-value stat-value--info">{{ processing }}</div>
     </div>
-    <div class="col-6 col-lg-3">
-      <div class="card stat-card h-100">
-        <div class="card-body">
-          <div class="text-muted small">解决率</div>
-          <div class="stat-number text-success">{{ resolve_rate }}%</div>
-        </div>
-      </div>
+    <div class="stat-card">
+      <div class="stat-label">解决率</div>
+      <div class="stat-value stat-value--success">{{ resolve_rate }}%</div>
     </div>
   </div>
 
   <!-- 最新报修动态 -->
-  <h5 class="fw-bold mb-3">📰 最新报修动态</h5>
-  {% if latest_repairs %}
-    <div class="row g-3">
-      {% for repair in latest_repairs %}
-        <div class="col-md-6 col-lg-4">
-          <div class="card repair-card h-100">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge text-bg-light border">{{ repair.get_category_display }}</span>
-                <span class="badge badge-status-{{ repair.status }}">
-                  {{ repair.get_status_display }}
-                </span>
-              </div>
-              <h6 class="card-title mb-1">
-                {% if user.is_authenticated %}
-                  <a href="{% url 'repairs:detail' repair.pk %}"
-                     class="text-decoration-none">{{ repair.title|truncatechars:18 }}</a>
-                {% else %}
-                  {{ repair.title|truncatechars:18 }}
-                {% endif %}
-              </h6>
-              <p class="text-muted small mb-2">📍 {{ repair.location }}</p>
-              <p class="text-muted small mb-0">
-                {{ repair.reporter.username }} · {{ repair.created_at|date:'m-d H:i' }}
-              </p>
-            </div>
-          </div>
-        </div>
-      {% endfor %}
+  <section>
+    <div class="section-head">
+      <h2 class="section-title">最新报修</h2>
+      {% if user.is_authenticated %}
+        <a href="{% url 'repairs:list' %}" class="section-link">查看全部</a>
+      {% endif %}
     </div>
-  {% else %}
-    <p class="text-muted">暂无报修记录，登录后即可提交第一条报修。</p>
-  {% endif %}
+
+    {% if latest_repairs %}
+      <div class="repair-grid">
+        {% for repair in latest_repairs %}
+          <article class="repair-card">
+            <div class="repair-card__top">
+              <span class="chip">{{ repair.get_category_display }}</span>
+              <span class="badge badge-status-{{ repair.status }}">
+                {{ repair.get_status_display }}
+              </span>
+            </div>
+            <h3 class="repair-card__title">
+              {% if user.is_authenticated %}
+                <a href="{% url 'repairs:detail' repair.pk %}">{{ repair.title|truncatechars:20 }}</a>
+              {% else %}
+                {{ repair.title|truncatechars:20 }}
+              {% endif %}
+            </h3>
+            <div class="repair-card__meta">
+              <div class="repair-card__meta-row">
+                <span class="repair-card__meta-label">地点</span>
+                <span>{{ repair.location }}</span>
+              </div>
+              <div class="repair-card__meta-row">
+                <span class="repair-card__meta-label">报修人</span>
+                <span>{{ repair.reporter.username }}</span>
+              </div>
+              <div class="repair-card__meta-row">
+                <span class="repair-card__meta-label">提交时间</span>
+                <span>{{ repair.created_at|date:'m-d H:i' }}</span>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="panel">
+        <div class="empty-state">暂无报修记录</div>
+      </div>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}

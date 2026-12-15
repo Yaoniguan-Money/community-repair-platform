@@ -9,7 +9,9 @@ Django 民生服务 Web 平台 - 开发环境配置
 """
 
 from pathlib import Path
+
 from decouple import config, Csv
+from django.contrib.messages import constants as message_constants
 
 # 项目根目录：BASE_DIR / 'subdir'
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,6 +21,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config('SECRET_KEY', default='dev-insecure-key-please-replace-in-production')
 DEBUG = config('DEBUG', default=True, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost', cast=Csv())
+# HTTPS 反向代理（Cloudflare Tunnel / Render 等）下的受信任来源
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
 
 # ────────────────────────── 应用注册 ──────────────────────────
 INSTALLED_APPS = [
@@ -90,6 +94,9 @@ LANGUAGE_CODE = 'zh-hans'
 TIME_ZONE = 'Asia/Shanghai'
 USE_I18N = True
 USE_TZ = True
+
+# Django 的 error 标签映射为 Bootstrap 的 danger 样式
+MESSAGE_TAGS = {message_constants.ERROR: 'danger'}
 
 # ────────────────────────── 静态与媒体文件 ──────────────────────────
 STATIC_URL = 'static/'

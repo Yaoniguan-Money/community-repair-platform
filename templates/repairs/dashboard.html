@@ -1,105 +1,178 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}数据看板 · 社区报修服务平台{% endblock %}
 
 {% block content %}
 <div class="container">
 
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0">📊 数据看板</h4>
-    <a href="{% url 'repairs:export' %}" class="btn btn-success">⬇ 导出 Excel</a>
+  <div class="page-head">
+    <h1 class="page-title">数据看板</h1>
+    <div class="page-actions">
+      <a href="{% url 'repairs:export' %}" class="btn btn-success">导出 Excel</a>
+    </div>
   </div>
 
   <!-- 汇总指标 -->
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-4">
-      <div class="card stat-card">
-        <div class="card-body">
-          <div class="text-muted small">
-            {% if is_manager %}全部工单{% else %}我的报修{% endif %}
-          </div>
-          <div class="stat-number text-primary">{{ total }}</div>
-        </div>
-      </div>
+  <div class="stat-grid stat-grid--3">
+    <div class="stat-card">
+      <div class="stat-label">{% if is_manager %}全部工单{% else %}我的报修{% endif %}</div>
+      <div class="stat-value stat-value--primary">{{ total }}</div>
     </div>
-    <div class="col-6 col-lg-4">
-      <div class="card stat-card">
-        <div class="card-body">
-          <div class="text-muted small">已解决工单</div>
-          <div class="stat-number text-success">{{ resolved }}</div>
-        </div>
-      </div>
+    <div class="stat-card">
+      <div class="stat-label">已解决工单</div>
+      <div class="stat-value stat-value--success">{{ resolved }}</div>
     </div>
-    <div class="col-6 col-lg-4">
-      <div class="card stat-card">
-        <div class="card-body">
-          <div class="text-muted small">解决率</div>
-          <div class="stat-number text-warning">{{ resolve_rate }}%</div>
-        </div>
-      </div>
+    <div class="stat-card">
+      <div class="stat-label">解决率</div>
+      <div class="stat-value stat-value--warning">{{ resolve_rate }}%</div>
     </div>
   </div>
 
   <!-- 图表区域 -->
-  <div class="row g-4">
-    <div class="col-lg-5">
-      <div class="card detail-card p-4 h-100">
-        <h6 class="fw-bold mb-3">工单状态分布</h6>
-        <canvas id="statusChart"></canvas>
+  <div class="chart-grid">
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">工单状态分布</h2>
       </div>
-    </div>
-    <div class="col-lg-4">
-      <div class="card detail-card p-4 h-100">
-        <h6 class="fw-bold mb-3">报修类别分布</h6>
-        <canvas id="categoryChart"></canvas>
+      <div class="panel-body">
+        <div class="chart-box"><canvas id="statusChart"></canvas></div>
       </div>
-    </div>
-    <div class="col-lg-3">
-      <div class="card detail-card p-4 h-100">
-        <h6 class="fw-bold mb-3">近 7 天新增</h6>
-        <canvas id="trendChart"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">报修类别分布</h2>
       </div>
-    </div>
+      <div class="panel-body">
+        <div class="chart-box"><canvas id="categoryChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">近 7 天新增</h2>
+      </div>
+      <div class="panel-body">
+        <div class="chart-box"><canvas id="trendChart"></canvas></div>
+      </div>
+    </section>
   </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
 <script>
   // 图表数据由后端聚合，JSON 注入前端
   const charts = {{ charts_json|safe }};
-  const palette = ['#1d6feb', '#f59e0b', '#22c55e', '#6b7280',
+  const palette = ['#2563eb', '#f59e0b', '#22c55e', '#64748b',
                    '#8b5cf6', '#ec4899', '#14b8a6'];
+  // 状态颜色与列表页徽标保持一致
+  const statusColors = {
+    '待处理': '#f59e0b',
+    '处理中': '#2563eb',
+    '已解决': '#22c55e',
+    '已关闭': '#94a3b8'
+  };
+
+  Chart.defaults.color = '#334155';
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.font.size = 12;
+
+  const tooltipStyle = {
+    backgroundColor: '#0f172a',
+    padding: 10,
+    cornerRadius: 8,
+    titleFont: {weight: '600'}
+  };
 
   new Chart(document.getElementById('statusChart'), {
     type: 'doughnut',
     data: {
       labels: charts.status.labels,
-      datasets: [{data: charts.status.data, backgroundColor: palette,
-                  borderWidth: 2}]
+      datasets: [{
+        data: charts.status.data,
+        backgroundColor: charts.status.labels.map(
+          label => statusColors[label] || '#64748b'),
+        borderColor: '#ffffff',
+        borderWidth: 3
+      }]
     },
-    options: {plugins: {legend: {position: 'bottom'}}}
+    options: {
+      maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {usePointStyle: true, pointStyle: 'circle', padding: 16}
+        },
+        tooltip: tooltipStyle
+      }
+    }
   });
 
   new Chart(document.getElementById('categoryChart'), {
     type: 'bar',
     data: {
       labels: charts.category.labels,
-      datasets: [{label: '工单数', data: charts.category.data,
-                  backgroundColor: palette[0], borderRadius: 6}]
+      datasets: [{
+        label: '工单数',
+        data: charts.category.data,
+        backgroundColor: palette[0],
+        borderRadius: 8,
+        maxBarThickness: 34
+      }]
     },
-    options: {plugins: {legend: {display: false}}}
+    options: {
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {display: false},
+        tooltip: tooltipStyle
+      },
+      scales: {
+        x: {grid: {display: false}},
+        y: {
+          beginAtZero: true,
+          ticks: {precision: 0},
+          grid: {color: '#eef2f7'}
+        }
+      }
+    }
   });
 
   new Chart(document.getElementById('trendChart'), {
     type: 'line',
     data: {
       labels: charts.trend.labels.map(d => d.slice(5)),
-      datasets: [{label: '新增工单', data: charts.trend.data,
-                  borderColor: palette[1], backgroundColor: 'rgba(245,158,11,.15)',
-                  fill: true, tension: 0.35}]
+      datasets: [{
+        label: '新增工单',
+        data: charts.trend.data,
+        borderColor: palette[1],
+        backgroundColor: 'rgba(245, 158, 11, .14)',
+        pointBackgroundColor: palette[1],
+        pointRadius: 3,
+        pointHoverRadius: 4,
+        borderWidth: 2.5,
+        fill: true,
+        tension: .35
+      }]
     },
-    options: {plugins: {legend: {display: false}}}
+    options: {
+      maintainAspectRatio: false,
+      interaction: {mode: 'index', intersect: false},
+      plugins: {
+        legend: {display: false},
+        tooltip: tooltipStyle
+      },
+      scales: {
+        x: {grid: {display: false}},
+        y: {
+          beginAtZero: true,
+          ticks: {precision: 0},
+          grid: {color: '#eef2f7'}
+        }
+      }
+    }
   });
 </script>
 {% endblock %}

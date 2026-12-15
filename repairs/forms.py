@@ -13,7 +13,16 @@ class RepairForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['image'].label = '现场照片（选填，jpg/png，≤5MB）'
         self.fields['image'].widget.attrs.update({'accept': 'image/jpeg,image/png'})
+        placeholders = {
+            'title': '简要描述报修问题，如“厨房水管漏水”',
+            'location': '例如：3 栋 2 单元 501',
+            'description': '请说明故障情况、影响范围等',
+        }
+        for name, placeholder in placeholders.items():
+            self.fields[name].widget.attrs.setdefault('placeholder', placeholder)
+        self.fields['description'].widget.attrs.setdefault('rows', 5)
         for name, field in self.fields.items():
             widget = field.widget
             css_class = 'form-select' if isinstance(
@@ -38,7 +47,7 @@ class RepairStatusForm(forms.Form):
         label='紧急程度', choices=RepairRequest.Priority.choices,
         widget=forms.Select(attrs={'class': 'form-select'}))
     handler = forms.ModelChoiceField(
-        label='处理人', queryset=None, required=False,
+        label='处理人', queryset=None, required=False, empty_label='未指派',
         widget=forms.Select(attrs={'class': 'form-select'}))
 
     def __init__(self, *args, **kwargs):

@@ -2,39 +2,43 @@
 {% block title %}{{ title }} · 社区报修服务平台{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 720px;">
-  <div class="card form-card p-4">
-    <h4 class="fw-bold mb-4">{{ title }}</h4>
-
-    {% if form.errors %}
-      <div class="alert alert-danger py-2 small">
-        表单填写有误，请检查下方标红字段后重新提交。
+<div class="container">
+  <div class="form-shell">
+    <div class="panel">
+      <div class="panel-header">
+        <h1 class="panel-title">{{ title }}</h1>
       </div>
-    {% endif %}
+      <div class="panel-body">
+        {% if form.errors %}
+          <div class="alert alert-danger">表单填写有误，请根据下方提示修改后重新提交。</div>
+        {% endif %}
 
-    <form method="post" enctype="multipart/form-data" novalidate>
-      {% csrf_token %}
-      {% for field in form %}
-        <div class="mb-3">
-          <label class="form-label fw-semibold" for="{{ field.id_for_label }}">
-            {{ field.label }}
-            {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
-          </label>
-          {{ field }}
-          {% if field.help_text %}
-            <div class="form-text">{{ field.help_text }}</div>
-          {% endif %}
-          {% for error in field.errors %}
-            <div class="text-danger small mt-1">{{ error }}</div>
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="field">
+              <label class="form-label" for="{{ field.id_for_label }}">
+                {{ field.label }}
+                {% if field.field.required %}<span class="form-required">*</span>{% endif %}
+              </label>
+              {{ field }}
+              {% for error in field.errors %}
+                <div class="field-error">{{ error }}</div>
+              {% endfor %}
+            </div>
           {% endfor %}
-        </div>
-      {% endfor %}
 
-      <div class="d-flex gap-2 mt-4">
-        <button type="submit" class="btn btn-primary px-4">保存</button>
-        <a href="{% url 'repairs:list' %}" class="btn btn-outline-secondary">返回列表</a>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary px-4">保存</button>
+            {% if repair %}
+              <a href="{% url 'repairs:detail' repair.pk %}" class="btn btn-outline-secondary">取消</a>
+            {% else %}
+              <a href="{% url 'repairs:list' %}" class="btn btn-outline-secondary">取消</a>
+            {% endif %}
+          </div>
+        </form>
       </div>
-    </form>
+    </div>
   </div>
 </div>
 {% endblock %}

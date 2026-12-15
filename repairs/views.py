@@ -248,9 +248,11 @@ def dashboard_view(request):
     trend_counts = [daily_map.get(day, 0) for day in trend_days]
 
     def to_labels(dist, choices, key):
-        """把聚合结果 [(枚举值, 数量)] 翻译成 [(中文标签, 数量)]。"""
+        """把聚合结果按枚举定义顺序翻译成 [(中文标签, 数量)]。"""
         label_map = dict(choices)
-        return [(label_map.get(item[key], '未知'), item['n']) for item in dist]
+        order = {value: index for index, (value, _) in enumerate(choices)}
+        ordered = sorted(dist, key=lambda item: order.get(item[key], len(order)))
+        return [(label_map.get(item[key], '未知'), item['n']) for item in ordered]
 
     charts = {
         'status': {

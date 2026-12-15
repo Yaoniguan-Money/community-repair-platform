@@ -5,117 +5,152 @@
 <div class="container">
   <div class="row g-4">
 
-    <!-- ─────────── 左侧：工单信息 ─────────── -->
-    <div class="col-lg-8">
-      <div class="card detail-card p-4 mb-4">
-        <div class="d-flex justify-content-between align-items-start mb-3">
-          <h4 class="fw-bold mb-0">{{ repair.title }}</h4>
-          <span class="badge badge-status-{{ repair.status }} fs-6">
+    <!-- ─────────── 左侧：工单内容与留言 ─────────── -->
+    <div class="col-12 col-lg-8">
+      <article class="panel mb-4">
+        <div class="panel-header">
+          <div>
+            <h1 class="detail-title">{{ repair.title }}</h1>
+            <div class="detail-chips">
+              <span class="chip">{{ repair.get_category_display }}</span>
+              <span class="chip">紧急程度：{{ repair.get_priority_display }}</span>
+            </div>
+          </div>
+          <span class="badge badge-status-{{ repair.status }}">
             {{ repair.get_status_display }}
           </span>
         </div>
+        <div class="panel-body">
+          <h2 class="content-title">问题描述</h2>
+          <p class="content-text">{{ repair.description }}</p>
 
-        <div class="mb-3 small text-muted">
-          <span class="badge text-bg-light border">{{ repair.get_category_display }}</span>
-          <span class="badge text-bg-light border ms-1">紧急程度：{{ repair.get_priority_display }}</span>
-        </div>
+          {% if repair.image %}
+            <div class="detail-image">
+              <img src="{{ repair.image.url }}" alt="报修现场照片">
+            </div>
+          {% endif %}
 
-        <div class="row small text-muted mb-3">
-          <div class="col-md-6">📍 报修地点：{{ repair.location }}</div>
-          <div class="col-md-6">👤 报修人：{{ repair.reporter.username }}</div>
-          <div class="col-md-6">🕐 提交时间：{{ repair.created_at|date:'Y-m-d H:i' }}</div>
-          <div class="col-md-6">
-            🔧 处理人：{{ repair.handler.username|default:'待分配' }}
-          </div>
-          {% if repair.resolved_at %}
-            <div class="col-md-6">✅ 解决时间：{{ repair.resolved_at|date:'Y-m-d H:i' }}</div>
+          {% if can_manage %}
+            <div class="form-actions detail-actions">
+              <a href="{% url 'repairs:update' repair.pk %}"
+                 class="btn btn-sm btn-outline-primary">修改工单</a>
+              <form method="post" action="{% url 'repairs:delete' repair.pk %}"
+                    class="inline-form"
+                    onsubmit="return confirm('确定删除该工单？此操作不可恢复。');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">删除工单</button>
+              </form>
+            </div>
           {% endif %}
         </div>
+      </article>
 
-        <h6 class="fw-bold">问题描述</h6>
-        <p class="text-secondary" style="white-space:pre-wrap;">{{ repair.description }}</p>
-
-        {% if repair.image %}
-          <div class="detail-image mt-2">
-            <img src="{{ repair.image.url }}" alt="现场照片"
-                 class="img-fluid border rounded">
-          </div>
-        {% endif %}
-
-        {% if can_manage %}
-          <div class="mt-4 d-flex gap-2">
-            <a href="{% url 'repairs:update' repair.pk %}" class="btn btn-outline-primary btn-sm">✏ 修改</a>
-            <form method="post" action="{% url 'repairs:delete' repair.pk %}"
-                  onsubmit="return confirm('确定删除该工单？此操作不可恢复。');">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-outline-danger btn-sm">🗑 删除</button>
-            </form>
-          </div>
-        {% endif %}
-      </div>
-
-      <!-- ─────────── 留言时间线 ─────────── -->
-      <div class="card detail-card p-4">
-        <h5 class="fw-bold mb-3">💬 处理进展留言</h5>
-        {% for comment in comments %}
-          <div class="comment-item">
-            <div class="small">
-              <span class="fw-semibold">{{ comment.author.username }}</span>
-              {% if comment.author.is_manager %}
-                <span class="badge text-bg-warning">管理员</span>
-              {% endif %}
-              <span class="text-muted ms-2">{{ comment.created_at|date:'m-d H:i' }}</span>
+      <!-- 处理进展留言 -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">处理留言</h2>
+          <span class="chip">{{ comments|length }} 条</span>
+        </div>
+        <div class="panel-body">
+          {% for comment in comments %}
+            <div class="comment">
+              <div class="comment-avatar">{{ comment.author.username|first|upper }}</div>
+              <div class="comment__body">
+                <div class="comment__head">
+                  <span class="comment__author">{{ comment.author.username }}</span>
+                  {% if comment.author.is_manager %}
+                    <span class="badge text-bg-warning">管理员</span>
+                  {% endif %}
+                  <span class="comment__time">{{ comment.created_at|date:'Y-m-d H:i' }}</span>
+                </div>
+                <p class="comment__text">{{ comment.content }}</p>
+              </div>
             </div>
-            <div class="text-secondary small">{{ comment.content }}</div>
-          </div>
-        {% empty %}
-          <p class="text-muted small">暂无留言，第一条处理进展发布后将展示在这里。</p>
-        {% endfor %}
+          {% empty %}
+            <div class="empty-state">还没有留言</div>
+          {% endfor %}
 
-        <form method="post" action="{% url 'repairs:comment' repair.pk %}" class="mt-3">
-          {% csrf_token %}
-          {{ comment_form.content }}
-          <div class="d-flex justify-content-end mt-2">
-            <button type="submit" class="btn btn-primary btn-sm">发布留言</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ─────────── 右侧：管理员派单面板 ─────────── -->
-    <div class="col-lg-4">
-      {% if is_manager and status_form %}
-        <div class="card detail-card p-4 mb-4">
-          <h6 class="fw-bold mb-3">🧰 管理员派单</h6>
-          <form method="post" action="{% url 'repairs:status' repair.pk %}">
+          <form method="post" action="{% url 'repairs:comment' repair.pk %}"
+                class="comment-form" novalidate>
             {% csrf_token %}
-            <div class="mb-3">
-              <label class="form-label small text-muted">工单状态</label>
-              {{ status_form.status }}
+            <label class="form-label" for="{{ comment_form.content.id_for_label }}">补充进展</label>
+            {{ comment_form.content }}
+            <div class="form-actions justify-content-end">
+              <button type="submit" class="btn btn-primary">发布留言</button>
             </div>
-            <div class="mb-3">
-              <label class="form-label small text-muted">紧急程度</label>
-              {{ status_form.priority }}
-            </div>
-            <div class="mb-3">
-              <label class="form-label small text-muted">处理人</label>
-              {{ status_form.handler }}
-            </div>
-            <button type="submit" class="btn btn-primary w-100">保存派单</button>
           </form>
         </div>
-      {% endif %}
-
-      <div class="card detail-card p-4">
-        <h6 class="fw-bold mb-3">📖 工单流程说明</h6>
-        <ol class="small text-muted ps-3 mb-0">
-          <li>居民提交报修，状态为「待处理」；</li>
-          <li>管理员确认问题，指定处理人，进入「处理中」；</li>
-          <li>维修完成，标记「已解决」并记录解决时间；</li>
-          <li>复核无误后「关闭」工单，全程可在留言区沟通。</li>
-        </ol>
-      </div>
+      </section>
     </div>
+
+    <!-- ─────────── 右侧：工单信息与派单 ─────────── -->
+    <aside class="col-12 col-lg-4">
+      <section class="panel mb-4">
+        <div class="panel-header">
+          <h2 class="panel-title">工单信息</h2>
+        </div>
+        <div class="panel-body">
+          <dl class="meta-list">
+            <div class="meta-row">
+              <dt>报修类别</dt>
+              <dd>{{ repair.get_category_display }}</dd>
+            </div>
+            <div class="meta-row">
+              <dt>紧急程度</dt>
+              <dd>{{ repair.get_priority_display }}</dd>
+            </div>
+            <div class="meta-row">
+              <dt>报修地点</dt>
+              <dd>{{ repair.location }}</dd>
+            </div>
+            <div class="meta-row">
+              <dt>报修人</dt>
+              <dd>{{ repair.reporter.username }}</dd>
+            </div>
+            <div class="meta-row">
+              <dt>处理人</dt>
+              <dd>{{ repair.handler.username|default:'未指派' }}</dd>
+            </div>
+            <div class="meta-row">
+              <dt>提交时间</dt>
+              <dd>{{ repair.created_at|date:'Y-m-d H:i' }}</dd>
+            </div>
+            {% if repair.resolved_at %}
+              <div class="meta-row">
+                <dt>解决时间</dt>
+                <dd>{{ repair.resolved_at|date:'Y-m-d H:i' }}</dd>
+              </div>
+            {% endif %}
+          </dl>
+        </div>
+      </section>
+
+      {% if is_manager and status_form %}
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">派单处理</h2>
+          </div>
+          <div class="panel-body">
+            <form method="post" action="{% url 'repairs:status' repair.pk %}" novalidate>
+              {% csrf_token %}
+              <div class="field">
+                <label class="form-label" for="{{ status_form.status.id_for_label }}">工单状态</label>
+                {{ status_form.status }}
+              </div>
+              <div class="field">
+                <label class="form-label" for="{{ status_form.priority.id_for_label }}">紧急程度</label>
+                {{ status_form.priority }}
+              </div>
+              <div class="field">
+                <label class="form-label" for="{{ status_form.handler.id_for_label }}">处理人</label>
+                {{ status_form.handler }}
+              </div>
+              <button type="submit" class="btn btn-primary w-100">保存派单</button>
+            </form>
+          </div>
+        </section>
+      {% endif %}
+    </aside>
   </div>
 </div>
 {% endblock %}

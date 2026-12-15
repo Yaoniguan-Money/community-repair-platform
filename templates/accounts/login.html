@@ -2,31 +2,65 @@
 {% block title %}登录 · 社区报修服务平台{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 420px;">
-  <div class="card form-card p-4 mt-4">
-    <h4 class="fw-bold text-center mb-1">👋 欢迎回来</h4>
-    <p class="text-center text-muted small mb-4">登录社区帮，报修进展随时掌握</p>
+<div class="container">
+  <div class="auth-wrap">
+    <div class="panel auth-card">
+      <h1 class="auth-title">欢迎回来</h1>
 
-    {% if form.errors %}
-      <div class="alert alert-danger py-2 small">{{ form.non_field_errors.0 }}</div>
-    {% endif %}
+      {% for error in form.non_field_errors %}
+        <div class="alert alert-danger">{{ error }}</div>
+      {% endfor %}
 
-    <form method="post" novalidate>
-      {% csrf_token %}
-      <div class="mb-3">
-        {{ form.username }}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="field">
+          <label class="form-label" for="{{ form.username.id_for_label }}">用户名</label>
+          {{ form.username }}
+        </div>
+        <div class="field">
+          <label class="form-label" for="{{ form.password.id_for_label }}">密码</label>
+          {{ form.password }}
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn-primary w-100">登录</button>
+      </form>
+
+      <div class="auth-switch">
+        还没有账号？<a href="{% url 'accounts:register' %}">立即注册</a>
       </div>
-      <div class="mb-3">
-        {{ form.password }}
-      </div>
-      <input type="hidden" name="next" value="{{ next }}">
-      <button type="submit" class="btn btn-primary w-100 py-2">登 录</button>
-    </form>
 
-    <p class="text-center text-muted small mt-3 mb-0">
-      还没有账号？<a href="{% url 'accounts:register' %}">立即注册</a>
-    </p>
-    <p class="text-center text-muted small mb-0">演示账号：zhangsan / User@2026</p>
+      <div class="demo-panel">
+        <div class="demo-title">演示账号</div>
+        <div class="demo-row">
+          <span class="demo-role">管理员</span>
+          <code>admin</code>
+          <code>Admin@2026</code>
+          <button type="button" class="btn btn-sm btn-outline-primary demo-login"
+                  data-username="admin" data-password="Admin@2026">一键登录</button>
+        </div>
+        <div class="demo-row">
+          <span class="demo-role">普通用户</span>
+          <code>zhangsan</code>
+          <code>User@2026</code>
+          <button type="button" class="btn btn-sm btn-outline-primary demo-login"
+                  data-username="zhangsan" data-password="User@2026">一键登录</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // 演示账号一键登录：填入表单并提交，账号密码同时保留在页面上供手动输入
+  document.querySelectorAll('.demo-login').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var form = document.querySelector('.auth-card form');
+      form.querySelector('#id_username').value = button.dataset.username;
+      form.querySelector('#id_password').value = button.dataset.password;
+      form.submit();
+    });
+  });
+</script>
 {% endblock %}

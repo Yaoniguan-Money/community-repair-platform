@@ -12,7 +12,10 @@ class RegisterForm(UserCreationForm):
         label='联系电话',
         max_length=20,
         required=False,
-        widget=forms.TextInput(attrs={'placeholder': '选填，方便维修人员联系你'}),
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': '选填，方便维修人员联系你',
+        }),
     )
 
     class Meta:
@@ -24,7 +27,9 @@ class RegisterForm(UserCreationForm):
         for name in ('username', 'email'):
             self.fields[name].widget.attrs.update({'class': 'form-control',
                                                    'placeholder': self.fields[name].label})
-        self.fields['username'].help_text = '仅限字母、数字和 @/./+/-/_ 字符。'
+        self.fields['username'].help_text = ''
+        self.fields['email'].label = '邮箱'
+        self.fields['email'].widget.attrs['placeholder'] = '选填，用于接收通知'
         self.fields['password1'].widget.attrs.update(
             {'class': 'form-control', 'placeholder': '至少 8 位，不能是纯数字'})
         self.fields['password2'].widget.attrs.update(
