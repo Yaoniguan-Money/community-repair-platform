@@ -25,12 +25,19 @@ SECRET_KEY = config('SECRET_KEY')
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
 
 # ────────────────────────── 数据库：PostgreSQL ──────────────────────────
-DATABASES = {
-    'default': dj_database_url.config(
-        conn_max_age=600,      # 连接复用 600 秒，降低每请求建连开销
-        ssl_require=True,      # 强制 SSL，防止传输层窃听
-    )
-}
+# 正式生产走 PostgreSQL 并强制 SSL；DATABASE_URL 指向 sqlite:/// 时走单文件数据库，
+# 供没有数据库实例的免费演示环境使用，重启后数据回到构建时状态。
+_database_url = config('DATABASE_URL', default='')
+
+if _database_url.startswith('sqlite'):
+    DATABASES = {'default': dj_database_url.parse(_database_url)}
+else:
+    DATABASES = {
+        'default': dj_database_url.config(
+            conn_max_age=600,      # 连接复用 600 秒，降低每请求建连开销
+            ssl_require=True,      # 强制 SSL，防止传输层窃听
+        )
+    }
 
 # ────────────────────────── 静态文件压缩 ──────────────────────────
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
