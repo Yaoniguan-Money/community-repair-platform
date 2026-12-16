@@ -1,5 +1,5 @@
 # Render 一键部署蓝图（Blueprint Spec）
-# 使用方式：Render 控制台 → New → Blueprint → 选择本仓库，自动创建下方资源。
+# 使用方式：Render 控制台 → New → Blueprint → 选择本仓库的 deploy/render 分支。
 #
 # 免费计划说明：
 # - 免费 Web Service 闲置 15 分钟会休眠，首次访问约需 50 秒唤醒；
@@ -11,14 +11,18 @@ databases:
     databaseName: community_repair
     user: community_repair
     plan: free
+    region: singapore
 
 services:
   - type: web
     name: community-repair-platform
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-    startCommand: gunicorn config.wsgi
+    region: singapore
+    branch: deploy/render
+    autoDeploy: false
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_demo
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: config.production
