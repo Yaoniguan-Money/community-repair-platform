@@ -25,7 +25,7 @@
 - ✅ **核心业务 CRUD**：社区报修工单的提交、查看（搜索/筛选/分页）、修改、删除，附带工单留言沟通
 - ✅ **前端美化**：Bootstrap 5 本地化集成（`static/vendor/`），自定义样式与响应式布局
 - ✅ **安全配置**：SECRET_KEY 等敏感项经 `.env` 分离（python-decouple），CSRF/XSS/点击劫持/SQL 注入防护齐备
-- ✅ **云端部署**：Heroku 部署配置齐备（`Procfile`、`runtime.txt`、`app.json`），并提供 Render 备选方案
+- ✅ **云端部署**：已部署到 Render（免费档），线上地址 <https://community-repair-platform.onrender.com>；`render.yaml` 为 Render 蓝图，Heroku 配置保留作备选
 
 ### 拓展功能（实现 3 个，超过 1 个的最低要求）
 - ✅ **文件上传**：报修现场照片上传（Pillow 校验、5MB 大小限制、按年月归档存储）
@@ -48,7 +48,7 @@
 | 类别 | 选型 | 说明 |
 |------|------|------|
 | 后端 | Django 4.2 LTS | MTV 架构，ORM 数据建模 |
-| 数据库 | SQLite（开发）/ PostgreSQL（生产） | 经 `dj-database-url` 无缝切换 |
+| 数据库 | SQLite（开发/免费线上演示）/ PostgreSQL（生产） | 经 `dj-database-url` 无缝切换 |
 | 前端 | Bootstrap 5.3 + 原生 JS | 本地静态文件，无外网 CDN 依赖 |
 | 图表 | Chart.js 4.4 | 后端聚合数据 + 前端渲染 |
 | 安全 | python-decouple + WhiteNoise | 密钥分离 + 静态文件压缩服务 |
@@ -97,7 +97,17 @@ python manage.py test        # 16 个单元测试，覆盖认证、CRUD、权限
 
 ## 五、云端部署
 
-### 方案 A：Heroku（课程指定方案）
+**线上地址：<https://community-repair-platform.onrender.com>**（Render 免费档，部署分支 `deploy/render`）。
+
+### 方案 A：Render（当前采用）
+1. 将本项目推送到 GitHub 仓库；
+2. 在 [Render](https://render.com) 新建 **Web Service** 并连接仓库，分支选 `deploy/render`；
+3. 构建命令：`pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`（已配 `seed_demo` 的自动播种迁移，无需手动填充数据）
+4. 启动命令：`gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60`
+5. 环境变量：`SECRET_KEY`（Render 生成）、`DJANGO_SETTINGS_MODULE=config.production`、`ALLOWED_HOSTS=.onrender.com`、`PYTHON_VERSION=3.11.9`、`DATABASE_URL=sqlite:///db.sqlite3`（免费档无持久库时使用；改回 Render PostgreSQL 时填写平台注入连接串即可）。
+> Render 免费 Web Service 闲置 15 分钟休眠，首次访问约需 50 秒唤醒。SQLite 方案下重新部署会回到构建时的演示数据（24 条工单），上传照片在实例重启后不保留；长期演示请改用永久 PostgreSQL 与对象存储。
+
+### 方案 B：Heroku（备选）
 ```bash
 heroku login
 heroku create your-app-name
@@ -107,20 +117,10 @@ heroku config:set ALLOWED_HOSTS=.herokuapp.com
 heroku addons:create heroku-postgresql:essential-0
 git push heroku main
 heroku run python manage.py migrate
-heroku run python manage.py seed_demo
 heroku open
 ```
-> Heroku 已取消免费额度：Eco dyno + Essential-0 Postgres 约 $10/月；若课程允许替代方案，可优先使用 Render 免费版。
+> Heroku 已取消免费额度：Eco dyno + Essential-0 Postgres 约 $10/月，需绑定支付方式。
 > `seed_demo` 会创建演示账号并重置演示工单；如需自己的管理员账号，再执行 `heroku run python manage.py createsuperuser`。
-
-### 方案 B：Render（免费备选）
-1. 将本项目推送到 GitHub 仓库；
-2. 在 [Render](https://render.com) 新建 **Web Service** 并连接仓库；
-3. 构建命令：`pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
-4. 启动命令：`gunicorn config.wsgi --chdir .`
-5. 环境变量：`SECRET_KEY`、`DJANGO_SETTINGS_MODULE=config.production`、`DATABASE_URL`（Render PostgreSQL 自动注入）、`ALLOWED_HOSTS=你的域名`。
-6. 首次部署完成后，在 Render Shell 执行 `python manage.py seed_demo` 生成演示账号。
-> Render 免费 Web Service 闲置 15 分钟休眠；免费 PostgreSQL 30 天到期，长期演示需升级数据库或改用 Neon 等外部免费库。
 
 ### 方案 C：Cloudflare Tunnel（临时公网演示）
 适合答辩或临时验收，不需要改动 Django 的运行方式：
@@ -173,7 +173,8 @@ CSRF_TRUSTED_ORIGINS=https://*.trycloudflare.com
 ├── requirements.txt           # 依赖清单
 ├── Procfile                   # Heroku 启动命令
 ├── runtime.txt                # Python 版本声明
-└── app.json                   # Heroku 一键部署清单
+├── app.json                   # Heroku 一键部署清单
+└── render.yaml                # Render 蓝图（线上部署配置）
 ```
 
 ## 七、安全要点（详见 docs/安全报告）
@@ -187,7 +188,7 @@ CSRF_TRUSTED_ORIGINS=https://*.trycloudflare.com
 ## 八、成果演示
 
 ### 演示视频
-- `docs/demo/社区帮-演示视频.mp4`：约 1 分 41 秒，已叠加讲解字幕，并预留静音音轨便于后期配音；
+- `docs/demo/社区帮-演示视频.mp4`：约 1 分 41 秒，已叠加讲解字幕并合成中文语音旁白；
 - `docs/demo/社区帮-演示字幕.srt`：字幕时间轴与文字稿，可直接导入剪辑软件替换或配音；
 - `docs/demo/演示导出数据.xlsx`：视频中“导出 Excel”操作生成的数据样例。
 
