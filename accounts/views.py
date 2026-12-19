@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from repairs.models import RepairRequest
 
@@ -32,16 +33,21 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('repairs:home')
 
+    next_url = request.GET.get('next') or request.POST.get('next') or ''
+    if not url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()},
+            require_https=request.is_secure()):
+        next_url = ''
+
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
             login(request, form.get_user())
             messages.success(request, f'登录成功，欢迎回来，{form.get_user().username}！')
-            next_url = request.GET.get('next') or request.POST.get('next')
             return redirect(next_url or 'repairs:home')
     else:
         form = LoginForm()
-    return render(request, 'accounts/login.html', {'form': form})
+    return render(request, 'accounts/login.html', {'form': form, 'next': next_url})
 
 
 @login_required

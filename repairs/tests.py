@@ -71,6 +71,21 @@ class RepairPermissionTests(TestCase):
         self.assertEqual(response.status_code, 302)  # 被拒绝并跳转详情页
         self.assertTrue(RepairRequest.objects.filter(pk=self.repair.pk).exists())
 
+    def test_other_user_cannot_comment(self):
+        """非本人且非管理员不能在他人工单下留言。"""
+        self.client.force_login(self.other)
+        response = self.client.post(reverse('repairs:comment', args=[self.repair.pk]),
+                                    {'content': '越权留言'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.repair.comments.count(), 0)
+
+    def test_owner_cannot_delete_processing_repair(self):
+        """报修人的工单进入处理流程后不能再自行删除。"""
+        repair = create_repair(self.owner, status=RepairRequest.Status.PROCESSING)
+        response = self.client.post(reverse('repairs:delete', args=[repair.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(RepairRequest.objects.filter(pk=repair.pk).exists())
+
     def test_admin_can_dispatch(self):
         """管理员可以派单：改状态、优先级并指定处理人。"""
         self.client.force_login(self.admin)
@@ -170,6 +185,17 @@ class RepairImageLifecycleTests(TestCase):
         self.assertFalse(old_path.exists())
         self.assertTrue(Path(repair.image.path).exists())
 
+    def test_non_image_extension_rejected(self):
+        """表单层拒绝非 jpg/png 扩展名的上传文件。"""
+        from .forms import RepairForm
+        form = RepairForm(data={
+            'title': '上传测试', 'category': RepairRequest.Category.FACILITY,
+            'location': '1 栋 101', 'description': '上传校验测试。',
+        }, files={'image': SimpleUploadedFile(
+            'shell.php', PNG_BYTES, content_type='image/png')})
+        self.assertFalse(form.is_valid())
+        self.assertIn('image', form.errors)
+
 
 class DashboardExportTests(TestCase):
     """拓展功能测试：数据看板与 Excel 导出。"""
@@ -191,3 +217,10 @@ class DashboardExportTests(TestCase):
         response = self.client.get(reverse('repairs:export'))
         self.assertEqual(response.status_code, 200)
         self.assertIn('spreadsheetml', response['Content-Type'])
+
+    def test_export_only_own_data_for_normal_user(self):
+        """普通用户导出内容不包含他人工单。"""
+        other = create_user('another')
+        create_repair(other, title='他人工单标题')
+        response = self.client.get(reverse('repairs:export'))
+        self.assertNotIn('他人工单标题', response.content.decode('utf-8', 'ignore'))

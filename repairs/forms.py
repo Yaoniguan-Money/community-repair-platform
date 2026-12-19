@@ -30,10 +30,12 @@ class RepairForm(forms.ModelForm):
             widget.attrs.setdefault('class', css_class)
 
     def clean_image(self):
-        """限制上传图片大小，防止超大文件拖垮存储与带宽。"""
+        """限制上传图片格式与大小，防止超大文件或非图片文件进入存储。"""
         image = self.cleaned_data.get('image')
         if image and image.size > 5 * 1024 * 1024:
             raise forms.ValidationError('图片不能超过 5MB，请压缩后重新上传。')
+        if image and image.name.rsplit('.', 1)[-1].lower() not in ('jpg', 'jpeg', 'png'):
+            raise forms.ValidationError('仅支持 jpg / png 格式的图片。')
         return image
 
 

@@ -30,7 +30,7 @@
             </div>
           {% endif %}
 
-          {% if can_manage %}
+          {% if can_edit %}
             <div class="form-actions detail-actions">
               <a href="{% url 'repairs:update' repair.pk %}"
                  class="btn btn-sm btn-outline-primary">修改工单</a>
@@ -70,15 +70,19 @@
             <div class="empty-state">还没有留言</div>
           {% endfor %}
 
-          <form method="post" action="{% url 'repairs:comment' repair.pk %}"
-                class="comment-form" novalidate>
-            {% csrf_token %}
-            <label class="form-label" for="{{ comment_form.content.id_for_label }}">补充进展</label>
-            {{ comment_form.content }}
-            <div class="form-actions justify-content-end">
-              <button type="submit" class="btn btn-primary">发布留言</button>
-            </div>
-          </form>
+          {% if can_manage %}
+            <form method="post" action="{% url 'repairs:comment' repair.pk %}"
+                  class="comment-form" novalidate>
+              {% csrf_token %}
+              <label class="form-label" for="{{ comment_form.content.id_for_label }}">补充进展</label>
+              {{ comment_form.content }}
+              <div class="form-actions justify-content-end">
+                <button type="submit" class="btn btn-primary">发布留言</button>
+              </div>
+            </form>
+          {% else %}
+            <div class="empty-state">仅报修人本人与管理员可以留言</div>
+          {% endif %}
         </div>
       </section>
     </div>

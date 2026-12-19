@@ -119,6 +119,9 @@ def repair_detail(request, pk):
         'comments': repair.comments.select_related('author'),
         'comment_form': RepairCommentForm(),
         'can_manage': can_manage(repair, request.user),
+        # 报修人仅在“待处理”阶段可修改/删除，管理员不受限
+        'can_edit': can_manage(repair, request.user) and (
+            request.user.is_manager or repair.can_edit),
         'is_manager': request.user.is_manager,
         'status_form': status_form,
     })
@@ -173,10 +176,13 @@ def repair_update(request, pk):
 @login_required
 @require_POST  # 删除必须 POST，避免 GET 链接被爬虫/预取误触发
 def repair_delete(request, pk):
-    """删除报修：仅报修本人或管理员可执行。"""
+    """删除报修：管理员可删全部，报修人仅可删除自己“待处理”的工单。"""
     repair = get_object_or_404(RepairRequest, pk=pk)
     if not can_manage(repair, request.user):
         messages.error(request, '你无权删除该工单。')
+        return redirect('repairs:detail', pk=repair.pk)
+    if not request.user.is_manager and not repair.can_edit:
+        messages.warning(request, '工单已进入处理流程，不能删除，如需取消请留言联系管理员。')
         return redirect('repairs:detail', pk=repair.pk)
     repair.delete()
     messages.success(request, f'工单《{repair.title}》已删除。')
@@ -211,8 +217,11 @@ def repair_status(request, pk):
 @login_required
 @require_POST
 def comment_add(request, pk):
-    """在工单下添加进展留言。"""
+    """在工单下添加进展留言：仅报修人本人或管理员可留言。"""
     repair = get_object_or_404(RepairRequest, pk=pk)
+    if not can_manage(repair, request.user):
+        messages.error(request, '你无权在该工单下留言。')
+        return redirect('repairs:detail', pk=repair.pk)
     form = RepairCommentForm(request.POST)
     if form.is_valid():
         comment = form.save(commit=False)
@@ -238,12 +247,13 @@ def dashboard_view(request):
     status_dist = list(queryset.values('status').annotate(n=Count('id')))
     category_dist = list(queryset.values('category').annotate(n=Count('id')))
 
-    start = timezone.now() - timezone.timedelta(days=6)
-    daily = (queryset.filter(created_at__gte=start)
+    today = timezone.localdate()
+    start_day = today - timezone.timedelta(days=6)
+    daily = (queryset.filter(created_at__date__gte=start_day)
              .annotate(day=TruncDate('created_at'))
              .values('day').annotate(n=Count('id')).order_by('day'))
     daily_map = {item['day'].isoformat(): item['n'] for item in daily}
-    trend_days = [(start + timezone.timedelta(days=i)).date().isoformat()
+    trend_days = [(start_day + timezone.timedelta(days=i)).isoformat()
                   for i in range(7)]
     trend_counts = [daily_map.get(day, 0) for day in trend_days]
 
@@ -330,10 +340,6 @@ def export_excel(request):
     response = HttpResponse(
         content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     filename = f'repairs_{timezone.now().strftime("%Y%m%d_%H%M%S")}.xlsx'
-    # RFC 5987 编码，保证中文文件名在各浏览器下正常显示
-    response['Content-Disposition'] = (
-        f"attachment; filename*=UTF-8''{filename.encode('ascii', 'ignore').decode()}"
-        f'; filename="{filename}"'
-    )
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
     wb.save(response)
     return response

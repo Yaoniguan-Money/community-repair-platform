@@ -32,9 +32,10 @@ class User(AbstractUser):
         ordering = ['-date_joined']
 
     def save(self, *args, **kwargs):
-        # 管理员角色自动拥有 Django 后台登录权限（is_staff）
-        if self.role == self.Role.ADMIN and not self.is_superuser:
-            self.is_staff = True
+        # 非超级用户的后台登录权限由业务角色决定：管理员角色自动拥有 is_staff，
+        # 角色降回普通用户时同步收回，避免权限残留。
+        if not self.is_superuser:
+            self.is_staff = self.role == self.Role.ADMIN
         super().save(*args, **kwargs)
 
     @property
